@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Survey Restoran — Rating & Ulasan Restoran</title>
+<meta name="description" content="Platform survey restoran: beri rating bintang 1-5, tulis ulasan, dan lihat statistik rating secara real-time." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f7f6f3; --surface:#ffffff; --surface-2:#f1efe9; --text:#1b1a18; --muted:#6d6a63;
+    --border:#e6e2d9; --brand:#b3541e; --brand-soft:#fdf1e7; --brand-text:#8f4318;
+    --star:#e8a020; --ok:#2e7d5b; --danger:#b3261e;
+    --shadow:0 1px 2px rgba(27,26,24,.05), 0 12px 32px -12px rgba(27,26,24,.18);
+    --radius:18px;
+  }
+  html[data-theme="dark"]{
+    --bg:#14130f; --surface:#1d1c18; --surface-2:#26241f; --text:#f3f1eb; --muted:#a8a49a;
+    --border:#33302a; --brand:#e2803f; --brand-soft:#2b2119; --brand-text:#f0a163;
+    --star:#f0b13d; --ok:#5cc494; --danger:#f08d84;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 36px -16px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,sans-serif;
+    line-height:1.55; -webkit-font-smoothing:antialiased;
+    transition:background .25s ease,color .25s ease;
+  }
+  .wrap{width:100%;max-width:1140px;margin:0 auto;padding:0 20px}
+  a{color:inherit}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  img{max-width:100%;display:block}
+
+  /* HEADER */
+  header.site{
+    position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--surface) 88%,transparent);
+    backdrop-filter:blur(14px);border-bottom:1px solid var(--border);
+  }
+  .bar{display:flex;align-items:center;gap:16px;padding:14px 0;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;margin-right:auto;min-width:0}
+  .logo{width:42px;height:42px;border-radius:13px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:20px;flex:none}
+  .brand h1{font-size:1.02rem;letter-spacing:.14em;margin:0;font-weight:800;text-transform:uppercase}
+  .brand p{margin:0;font-size:.76rem;color:var(--muted)}
+  nav.main{display:flex;gap:4px;flex-wrap:wrap}
+  nav.main a{padding:8px 14px;border-radius:999px;font-size:.87rem;font-weight:600;color:var(--muted);text-decoration:none}
+  nav.main a:hover{background:var(--surface-2);color:var(--text)}
+  .toggle{display:flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--border);border-radius:999px;font-size:.83rem;font-weight:600;background:var(--surface)}
+  .toggle:hover{border-color:var(--brand)}
+
+  /* HERO */
+  .hero{padding:56px 0 28px}
+  .hero h2{font-size:clamp(1.9rem,5vw,3rem);line-height:1.1;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+  .hero p.sub{margin:0;color:var(--muted);font-size:1.02rem;max-width:56ch}
+  .live{display:inline-flex;align-items:center;gap:9px;margin-bottom:18px;padding:7px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:.78rem;font-weight:600;box-shadow:var(--shadow)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+  .live small{color:var(--muted);font-weight:500}
+
+  .stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+  .stat{flex:1 1 180px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+  .stat b{display:block;font-size:1.7rem;font-weight:800;letter-spacing:-.02em}
+  .stat span{font-size:.8rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+
+  /* CONTROLS */
+  .controls{display:flex;gap:12px;flex-wrap:wrap;margin:34px 0 22px}
+  .search{flex:1 1 260px;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 16px;box-shadow:var(--shadow)}
+  .search input{flex:1;border:0;background:none;outline:none;color:var(--text);font-size:.95rem;min-width:0}
+  select.sort{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 16px;color:var(--text);font-size:.9rem;font-weight:600;box-shadow:var(--shadow);outline:none}
+
+  section{scroll-margin-top:96px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin:48px 0 18px;flex-wrap:wrap}
+  .sec-head h3{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:-.01em}
+  .sec-head span{color:var(--muted);font-size:.86rem}
+
+  /* CARDS */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .25s ease,box-shadow .25s ease}
+  .card:hover{transform:translateY(-3px);box-shadow:0 20px 44px -18px rgba(27,26,24,.35)}
+  .thumb{position:relative;aspect-ratio:16/10;background:var(--surface-2);overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .thumb .ph{width:100%;height:100%;display:grid;place-items:center;font-size:2rem;color:var(--muted);background:linear-gradient(135deg,var(--surface-2),var(--brand-soft))}
+  .badges{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 20px)}
+  .badge{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:.7rem;font-weight:700;box-shadow:var(--shadow)}
+  .card-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .card-body h4{margin:0;font-size:1.06rem;font-weight:700}
+  .meta{display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem;color:var(--muted);font-weight:600}
+  .meta .score{color:var(--text);font-weight:800}
+  .empty-rate{font-size:.85rem;color:var(--muted)}
+  .empty-rate b{display:block;color:var(--text);font-weight:700}
+  .actions{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+  .btn{border-radius:12px;padding:11px 14px;font-size:.87rem;font-weight:700;text-align:center;transition:.2s;flex:1 1 auto}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+  .btn-ghost:hover{border-color:var(--brand)}
+  .btn-icon{flex:0 0 auto}
+
+  .none{padding:44px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--border);border-radius:var(--radius)}
+
+  /* TOP RATED */
+  .top-list{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:900px){.top-list{grid-template-columns:1fr}}
+  .top-item{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+  .rank{width:34px;height:34px;flex:none;border-radius:11px;background:var(--brand-soft);color:var(--brand-text);display:grid;place-items:center;font-weight:800}
+  .top-item .info{min-width:0}
+  .top-item h5{margin:0;font-size:.96rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-item p{margin:2px 0 0;font-size:.82rem;color:var(--muted)}
+
+  /* REVIEWS */
+  .reviews{display:grid;gap:12px}
+  .review{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;animation:fadeUp .35s ease}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .review .rtop{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+  .stars{color:var(--star);letter-spacing:1px;font-size:.95rem}
+  .review time{font-size:.76rem;color:var(--muted)}
+  .review p{margin:8px 0 0;font-size:.93rem}
+  .review .rname{font-size:.76rem;font-weight:700;color:var(--brand-text);text-transform:uppercase;letter-spacing:.06em}
+  .global-reviews{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(max-width:760px){.global-reviews{grid-template-columns:1fr}}
+
+  /* MODAL */
+  .overlay{position:fixed;inset:0;background:rgba(20,19,15,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;z-index:60}
+  .overlay.open{display:flex;animation:fade .2s ease}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:22px;width:100%;max-width:620px;max-height:92vh;overflow-y:auto;box-shadow:0 30px 70px -20px rgba(0,0,0,.5);animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 22px 0}
+  .modal-head h3{margin:0;font-size:1.25rem;font-weight:800}
+  .close{width:34px;height:34px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;flex:none}
+  .modal-body{padding:16px 22px 24px;display:grid;gap:16px}
+  .hero-img{aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:var(--surface-2)}
+  .hero-img img{width:100%;height:100%;object-fit:cover}
+  .label-pill{display:inline-block;background:var(--brand-soft);color:var(--brand-text);border-radius:999px;padding:5px 12px;font-size:.78rem;font-weight:700}
+  .big-score{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .big-score b{font-size:2.2rem;font-weight:800;letter-spacing:-.02em}
+  .big-score span{color:var(--muted);font-size:.9rem;font-weight:600}
+  .dist{display:grid;gap:8px}
+  .dist-row{display:grid;grid-template-columns:70px 1fr 48px;align-items:center;gap:10px;font-size:.82rem}
+  .track{height:9px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+  .fill{height:100%;background:var(--star);border-radius:999px;transition:width .5s ease}
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1px solid var(--border);background:var(--surface-2);border-radius:999px;padding:7px 13px;font-size:.8rem;font-weight:700}
+  .chip.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .starpick{display:flex;gap:8px;justify-content:center;font-size:2.3rem;color:var(--border);user-select:none}
+  .starpick span{cursor:pointer;transition:transform .12s ease}
+  .starpick span:hover{transform:scale(1.14)}
+  .starpick span.on{color:var(--star)}
+  .pick-label{text-align:center;font-weight:700;color:var(--muted);font-size:.88rem;min-height:1.3em}
+  textarea{width:100%;min-height:110px;resize:vertical;border:1px solid var(--border);border-radius:14px;background:var(--surface-2);color:var(--text);padding:13px 15px;font:inherit;font-size:.93rem;outline:none}
+  textarea:focus{border-color:var(--brand)}
+  .err{color:var(--danger);font-size:.83rem;font-weight:600;min-height:1.1em}
+  h6.blk{margin:0;font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:14px;padding:14px 20px;z-index:90;max-width:calc(100% - 32px);text-align:center;transition:.3s}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  .toast b{display:block;font-size:.95rem}
+  .toast span{font-size:.83rem;color:var(--muted)}
+
+  footer{margin-top:70px;padding:28px 0 40px;border-top:1px solid var(--border);color:var(--muted);font-size:.83rem;text-align:center}
+  .flash{animation:flash .8s ease}
+  @keyframes flash{0%{background:var(--brand-soft)}100%{background:transparent}}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap bar">
+    <div class="brand">
+      <div class="logo">★</div>
+      <div>
+        <h1>Survey Restoran</h1>
+        <p>Rating &amp; ulasan pengunjung</p>
+      </div>
+    </div>
+    <nav class="main">
+      <a href="#beranda">Beranda</a>
+      <a href="#restoran">Restoran</a>
+      <a href="#top">Top Rated</a>
+    </nav>
+    <button class="toggle" id="themeBtn">🌙 Dark Mode</button>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero" id="beranda">
+    <div class="live"><span class="dot"></span> 🟢 Live <small>Data diperbarui secara real-time</small></div>
+    <h2>Bagikan pengalamanmu dan bantu orang lain menemukan restoran terbaik.</h2>
+    <p class="sub">Beri rating bintang 1–5, tulis ulasan, dan lihat statistik penilaian dari seluruh pengunjung secara langsung.</p>
+    <div class="stats">
+      <div class="stat"><b>9</b><span>Restoran</span></div>
+      <div class="stat"><b id="totalRatings">0</b><span>Total Penilaian</span></div>
+      <div class="stat"><b id="globalAvg">—</b><span>Rata-rata Global</span></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="top">
+    <div class="sec-head"><h3>🏆 Top Rated</h3><span>Berdasarkan data penilaian aktual</span></div>
+    <div class="top-list" id="topList"></div>
+  </section>
+
+  <section class="wrap" id="restoran">
+    <div class="sec-head"><h3>🍽️ Daftar Restoran</h3><span>9 restoran tersedia</span></div>
+    <div class="controls">
+      <div class="search">🔎<input id="searchInput" type="search" placeholder="Cari restoran..." aria-label="Cari restoran" /></div>
+      <select class="sort" id="sortSelect" aria-label="Urutkan restoran">
+        <option value="high">⭐ Rating Tertinggi</option>
+        <option value="low">⭐ Rating Terendah</option>
+        <option value="most">👥 Paling Banyak Responden</option>
+        <option value="new">🆕 Terbaru</option>
+      </select>
+    </div>
+    <div class="grid" id="cards"></div>
+  </section>
+
+  <section class="wrap" id="ulasan">
+    <div class="sec-head"><h3>💬 Ulasan Terbaru</h3><span>Dari seluruh restoran</span></div>
+    <div class="global-reviews" id="globalReviews"></div>
+  </section>
+</main>
+
+<footer><div class="wrap">Survey Restoran · Data rating &amp; ulasan tersimpan di Firebase Realtime Database</div></footer>
+
+<!-- DETAIL MODAL -->
+<div class="overlay" id="detailOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="modal-head"><h3 id="dTitle"></h3><button class="close" data-close="detailOverlay" aria-label="Tutup">✕</button></div>
+    <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<!-- RATING MODAL -->
+<div class="overlay" id="rateOverlay">
+  <div class="modal" style="max-width:520px" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+    <div class="modal-head"><h3 id="rTitle"></h3><button class="close" data-close="rateOverlay" aria-label="Tutup">✕</button></div>
+    <div class="modal-body">
+      <div>
+        <h6 class="blk">Bagaimana pengalamanmu?</h6>
+        <div class="starpick" id="starPick"></div>
+        <div class="pick-label" id="pickLabel">Pilih 1–5 bintang</div>
+      </div>
+      <div>
+        <h6 class="blk" style="margin-bottom:8px">Ulasan kamu</h6>
+        <textarea id="commentInput" maxlength="600" placeholder="Ceritakan pengalamanmu..."></textarea>
+      </div>
+      <div class="err" id="formErr"></div>
+      <button class="btn btn-primary" id="submitBtn">Kirim Ulasan</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><b></b><span></span></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
+import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA3wbnzp4xaQvy1B8Pt118gIt2mgivCWzY",
+  authDomain: "survey-restoran.firebaseapp.com",
+  databaseURL: "https://survey-restoran-default-rtdb.firebaseio.com",
+  projectId: "survey-restoran",
+  storageBucket: "survey-restoran.firebasestorage.app",
+  messagingSenderId: "825954281587",
+  appId: "1:825954281587:web:ec1731b831e1483d10a206"
+};
+
+const RESTAURANTS = [
+  { id:"jj",  name:"RM Jamur Jawon",   image:"images/jj.png"  },
+  { id:"ma",  name:"RM Ambarketawang", image:"images/ma.png"  },
+  { id:"mkg", name:"RM Kopi Gamol",    image:"images/mkg.png" },
+  { id:"ps",  name:"Pawon Simbok",     image:"images/ps.png"  },
+  { id:"psw", name:"Pring Sewu",       image:"images/psw.png" },
+  { id:"kj",  name:"Kurnia Jatim",     image:"images/kj.png"  },
+  { id:"rb",  name:"RM Bintangan",     image:"images/rb.png"  },
+  { id:"ro",  name:"RM Ongklok",       image:"images/ro.png"  },
+  { id:"rh",  name:"RM Harmoni",       image:"images/rh.png"  }
+];
+const byId = Object.fromEntries(RESTAURANTS.map(r => [r.id, r]));
+
+/* ---------- theme ---------- */
+const themeBtn = document.getElementById("themeBtn");
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  themeBtn.textContent = t === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+}
+applyTheme(localStorage.getItem("theme") || "light");
+themeBtn.onclick = () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("theme", next); applyTheme(next);
+};
+
+/* ---------- state ---------- */
+let DATA = {};                 // id -> [{stars, comment, timestamp}]
+let query = "", sortMode = "high";
+let current = null, picked = 0, reviewFilter = 0;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
+const fmtDate = ts => { try { return new Date(ts).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}); } catch { return "-"; } };
+const PICK_LABELS = ["Pilih 1–5 bintang","Sangat Buruk","Buruk","Cukup","Bagus","Sangat Bagus"];
+function ratingLabel(a){
+  if(a >= 4.5) return "Sangat Baik";
+  if(a >= 3.5) return "Baik";
+  if(a >= 2.5) return "Cukup";
+  if(a >= 1.5) return "Kurang";
+  return "Sangat Kurang";
+}
+function statsOf(id){
+  const list = DATA[id] || [];
+  const count = list.length;
+  const sum = list.reduce((s,r) => s + (Number(r.stars) || 0), 0);
+  const dist = [0,0,0,0,0];
+  list.forEach(r => { const s = Number(r.stars); if(s >= 1 && s <= 5) dist[s-1]++; });
+  const latest = list.reduce((m,r) => Math.max(m, Number(r.timestamp) || 0), 0);
+  return { count, avg: count ? sum / count : 0, dist, latest, list };
+}
+function toast(title, msg){
+  const t = document.getElementById("toast");
+  t.querySelector("b").textContent = title;
+  t.querySelector("span").textContent = msg || "";
+  t.classList.add("show");
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 3200);
+}
+function imgHTML(r){
+  return `<img src="${r.image}" alt="Foto ${esc(r.name)}" loading="lazy"
+    onerror="this.parentNode.innerHTML='<div class=&quot;ph&quot;>🍽️</div>'" />`;
+}
+
+/* ---------- badges ---------- */
+function computeBadges(){
+  const arr = RESTAURANTS.map(r => ({ r, s: statsOf(r.id) })).filter(x => x.s.count > 0);
+  const b = {}; RESTAURANTS.forEach(r => b[r.id] = []);
+  if(!arr.length) return b;
+  const top = [...arr].sort((a,x) => x.s.avg - a.s.avg)[0];
+  const most = [...arr].sort((a,x) => x.s.count - a.s.count)[0];
+  b[top.r.id].push("🏆 Top Rated");
+  if(most.r.id !== top.r.id) b[most.r.id].push("🔥 Paling Banyak Dinilai");
+  arr.forEach(x => { if(x.s.avg >= 4.5 && x.r.id !== top.r.id) b[x.r.id].push("⭐ Rating Tinggi"); });
+  return b;
+}
+
+/* ---------- render ---------- */
+function renderGlobalStats(){
+  let total = 0, sum = 0;
+  RESTAURANTS.forEach(r => { const s = statsOf(r.id); total += s.count; sum += s.avg * s.count; });
+  const tEl = document.getElementById("totalRatings");
+  if(tEl.textContent !== String(total)){ tEl.textContent = total; tEl.classList.remove("flash"); void tEl.offsetWidth; tEl.classList.add("flash"); }
+  document.getElementById("globalAvg").textContent = total ? (sum / total).toFixed(2) : "—";
+}
+
+function renderCards(){
+  const badges = computeBadges();
+  let list = RESTAURANTS.filter(r => r.name.toLowerCase().includes(query.toLowerCase()));
+  list = list.map(r => ({ r, s: statsOf(r.id) }));
+  list.sort((a,b) => {
+    if(sortMode === "high") return b.s.avg - a.s.avg || b.s.count - a.s.count;
+    if(sortMode === "low")  return (a.s.count?a.s.avg:99) - (b.s.count?b.s.avg:99);
+    if(sortMode === "most") return b.s.count - a.s.count;
+    return b.s.latest - a.s.latest;
+  });
+  const el = document.getElementById("cards");
+  if(!list.length){ el.innerHTML = `<div class="none" style="grid-column:1/-1">Tidak ada restoran yang ditemukan.</div>`; return; }
+  el.innerHTML = list.map(({ r, s }) => `
+    <article class="card">
+      <div class="thumb">${imgHTML(r)}
+        <div class="badges">${badges[r.id].map(b => `<span class="badge">${b}</span>`).join("")}</div>
+      </div>
+      <div class="card-body">
+        <h4>${esc(r.name)}</h4>
+        ${s.count ? `<div class="meta">
+            <span class="score">⭐ ${s.avg.toFixed(2)} / 5</span>
+            <span>👥 ${s.count} responden</span>
+            <span>${ratingLabel(s.avg)}</span>
+          </div>`
+          : `<div class="empty-rate"><b>⭐ Belum ada rating</b>Jadilah yang pertama memberikan penilaian!</div>`}
+        <div class="actions">
+          <button class="btn btn-primary" data-rate="${r.id}">⭐ Beri Rating &amp; Ulasan</button>
+          <button class="btn btn-ghost" data-detail="${r.id}">Lihat Detail</button>
+          <button class="btn btn-ghost btn-icon" data-share="${r.id}" title="Bagikan">📤</button>
+        </div>
+      </div>
+    </article>`).join("");
+}
+
+function renderTop(){
+  const arr = RESTAURANTS.map(r => ({ r, s: statsOf(r.id) })).filter(x => x.s.count > 0)
+    .sort((a,b) => b.s.avg - a.s.avg || b.s.count - a.s.count).slice(0,3);
+  const el = document.getElementById("topList");
+  el.innerHTML = arr.length ? arr.map((x,i) => `
+    <div class="top-item">
+      <div class="rank">${i+1}</div>
+      <div class="info">
+        <h5>${esc(x.r.name)}</h5>
+        <p>⭐ ${x.s.avg.toFixed(2)} · 👥 ${x.s.count} responden · ${ratingLabel(x.s.avg)}</p>
+      </div>
+    </div>`).join("")
+    : `<div class="none" style="grid-column:1/-1">⭐ Belum ada rating<br />Jadilah yang pertama memberikan penilaian!</div>`;
+}
+
+function renderGlobalReviews(){
+  const all = [];
+  RESTAURANTS.forEach(r => (DATA[r.id] || []).forEach(v => all.push({ ...v, rid: r.id })));
+  all.sort((a,b) => (b.timestamp||0) - (a.timestamp||0));
+  const el = document.getElementById("globalReviews");
+  const top = all.slice(0,6);
+  el.innerHTML = top.length ? top.map(v => `
+    <div class="review">
+      <div class="rtop">
+        <span class="rname">${esc(byId[v.rid]?.name || "")}</span>
+        <time>${fmtDate(v.timestamp)}</time>
+      </div>
+      <div class="stars">${stars(Number(v.stars)||0)}</div>
+      <p>${esc(v.comment)}</p>
+    </div>`).join("")
+    : `<div class="none" style="grid-column:1/-1">💬 Belum ada ulasan<br />Belum ada pengguna yang memberikan ulasan.</div>`;
+}
+
+function reviewListHTML(id){
+  const s = statsOf(id);
+  let list = [...s.list].sort((a,b) => (b.timestamp||0) - (a.timestamp||0));
+  if(reviewFilter) list = list.filter(v => Number(v.stars) === reviewFilter);
+  if(!s.list.length) return `<div class="none">💬 Belum ada ulasan<br />Belum ada pengguna yang memberikan ulasan.</div>`;
+  if(!list.length) return `<div class="none">Tidak ada ulasan dengan ${reviewFilter} bintang.</div>`;
+  return `<div class="reviews">` + list.map(v => `
+    <div class="review">
+      <div class="rtop"><span class="stars">${stars(Number(v.stars)||0)}</span><time>${fmtDate(v.timestamp)}</time></div>
+      <p>${esc(v.comment)}</p>
+    </div>`).join("") + `</div>`;
+}
+
+function renderDetail(){
+  if(!current) return;
+  const r = byId[current], s = statsOf(current);
+  document.getElementById("dTitle").textContent = r.name;
+  document.getElementById("detailBody").innerHTML = `
+    <div class="hero-img">${imgHTML(r)}</div>
+    ${s.count ? `
+      <div>
+        <div class="big-score"><b>${s.avg.toFixed(2)}</b><span>/ 5 · 👥 ${s.count} responden</span></div>
+        <div class="stars" style="font-size:1.2rem">${stars(Math.round(s.avg))}</div>
+        <div style="margin-top:8px"><span class="label-pill">${ratingLabel(s.avg)}</span></div>
+      </div>`
+    : `<div class="none">⭐ Belum ada rating<br />Jadilah yang pertama memberikan penilaian!</div>`}
+    <div class="actions">
+      <button class="btn btn-primary" data-rate="${r.id}">⭐ Beri Rating &amp; Ulasan</button>
+      <button class="btn btn-ghost" data-share="${r.id}">📤 Bagikan</button>
+    </div>
+    <div>
+      <h6 class="blk" style="margin-bottom:10px">📊 Statistik Rating</h6>
+      <div class="dist">
+        ${[5,4,3,2,1].map(n => {
+          const c = s.dist[n-1], pct = s.count ? Math.round(c / s.count * 100) : 0;
+          return `<div class="dist-row"><span class="stars">${"★".repeat(n)}</span>
+            <span class="track"><span class="fill" style="width:${pct}%"></span></span>
+            <span style="text-align:right;color:var(--muted)">${pct}%</span></div>`;
+        }).join("")}
+      </div>
+    </div>
+    <div>
+      <h6 class="blk" style="margin-bottom:10px">💬 Ulasan Pengguna</h6>
+      <div class="filters" id="revFilters">
+        ${[0,5,4,3,2,1].map(n => `<button class="chip ${reviewFilter===n?"active":""}" data-filter="${n}">${n?"★".repeat(n):"Semua"}</button>`).join("")}
+      </div>
+      <div style="margin-top:12px">${reviewListHTML(current)}</div>
+    </div>`;
+}
+
+function renderAll(){ renderGlobalStats(); renderTop(); renderCards(); renderGlobalReviews(); if(document.getElementById("detailOverlay").classList.contains("open")) renderDetail(); }
+
+/* ---------- modals ---------- */
+function openOverlay(id){ document.getElementById(id).classList.add("open"); document.body.style.overflow = "hidden"; }
+function closeOverlay(id){ document.getElementById(id).classList.remove("open"); if(!document.querySelector(".overlay.open")) document.body.style.overflow = ""; }
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeOverlay(b.dataset.close));
+document.querySelectorAll(".overlay").forEach(o => o.addEventListener("click", e => { if(e.target === o) closeOverlay(o.id); }));
+document.addEventListener("keydown", e => { if(e.key === "Escape") document.querySelectorAll(".overlay.open").forEach(o => closeOverlay(o.id)); });
+
+const starPick = document.getElementById("starPick");
+starPick.innerHTML = [1,2,3,4,5].map(n => `<span data-star="${n}">★</span>`).join("");
+function paintStars(){
+  [...starPick.children].forEach((el,i) => el.classList.toggle("on", i < picked));
+  document.getElementById("pickLabel").textContent = PICK_LABELS[picked];
+}
+starPick.onclick = e => { const n = e.target.dataset?.star; if(n){ picked = Number(n); paintStars(); document.getElementById("formErr").textContent = ""; } };
+
+function openRate(id){
+  current = id; picked = 0; paintStars();
+  document.getElementById("rTitle").textContent = byId[id].name;
+  document.getElementById("commentInput").value = "";
+  document.getElementById("formErr").textContent = "";
+  openOverlay("rateOverlay");
+}
+function openDetail(id){ current = id; reviewFilter = 0; renderDetail(); openOverlay("detailOverlay"); }
+
+async function share(id){
+  const r = byId[id];
+  const url = location.origin + location.pathname + "#r=" + id;
+  const data = { title: r.name, text: `Lihat rating & ulasan ${r.name} di Survey Restoran`, url };
+  try {
+    if(navigator.share){ await navigator.share(data); return; }
+    await navigator.clipboard.writeText(url);
+    toast("🔗 Link disalin!", "Bagikan link restoran ini ke temanmu.");
+  } catch { /* dibatalkan pengguna */ }
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-rate],[data-detail],[data-share],[data-filter]");
+  if(!t) return;
+  if(t.dataset.rate) openRate(t.dataset.rate);
+  else if(t.dataset.detail) openDetail(t.dataset.detail);
+  else if(t.dataset.share) share(t.dataset.share);
+  else if(t.dataset.filter !== undefined){ reviewFilter = Number(t.dataset.filter); renderDetail(); }
+});
+
+document.getElementById("searchInput").addEventListener("input", e => { query = e.target.value.trim(); renderCards(); });
+document.getElementById("sortSelect").addEventListener("change", e => { sortMode = e.target.value; renderCards(); });
+
+/* ---------- firebase ---------- */
+let db = null;
+try {
+  const app = initializeApp(firebaseConfig);
+  db = getDatabase(app);
+} catch (err) {
+  console.error("Firebase init gagal", err);
+  toast("⚠️ Gagal terhubung", "Koneksi ke database bermasalah.");
+}
+
+if(db){
+  onValue(ref(db, "ratings"), snap => {
+    const val = snap.val() || {};
+    const next = {};
+    RESTAURANTS.forEach(r => {
+      const node = val[r.id] || {};
+      next[r.id] = Object.values(node)
+        .filter(v => v && Number(v.stars) >= 1 && Number(v.stars) <= 5)
+        .map(v => ({ stars: Number(v.stars), comment: String(v.comment || ""), timestamp: Number(v.timestamp) || 0 }));
+    });
+    DATA = next;
+    renderAll();
+  }, err => {
+    console.error("Firebase read error", err);
+    toast("⚠️ Gagal memuat data", "Periksa koneksi atau aturan database.");
+    renderAll();
+  });
+}
+
+document.getElementById("submitBtn").onclick = async () => {
+  const errEl = document.getElementById("formErr");
+  const comment = document.getElementById("commentInput").value.trim();
+  if(picked < 1 || picked > 5){ errEl.textContent = "Pilih rating 1–5 bintang terlebih dahulu."; return; }
+  if(!comment){ errEl.textContent = "Ulasan tidak boleh kosong."; return; }
+  if(!db){ errEl.textContent = "Database tidak tersedia saat ini."; return; }
+  const btn = document.getElementById("submitBtn");
+  btn.disabled = true; btn.textContent = "Mengirim...";
+  try {
+    await push(ref(db, `ratings/${current}`), { stars: picked, comment: comment.slice(0,600), timestamp: Date.now() });
+    closeOverlay("rateOverlay");
+    toast("✅ Ulasan berhasil dikirim!", "Terima kasih sudah memberikan penilaian.");
+  } catch (err) {
+    console.error(err);
+    errEl.textContent = "Gagal mengirim ulasan. Coba lagi sebentar lagi.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Kirim Ulasan";
+  }
+};
+
+renderAll();
+if(location.hash.startsWith("#r=")){ const id = location.hash.slice(3); if(byId[id]) openDetail(id); }
+</script>
+</body>
+</html>
